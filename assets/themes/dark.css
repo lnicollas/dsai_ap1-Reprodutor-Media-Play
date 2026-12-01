@@ -1,0 +1,105 @@
+/* Tema Escuro: variáveis e componentes do Streamlit. Aplicado depois de style.css. */
+
+:root {
+  --wmp-bg-dark: #0f1115;
+  --wmp-panel-bg: #1a1d24;
+  --wmp-glass: #1a1d24;
+  --wmp-border: #2c313c;
+  --wmp-accent-blue: #5fa8ff;
+  --wmp-accent-cyan: #8fd3ff;
+  --wmp-accent-glow: transparent;
+  --wmp-text: #eceff4;
+  --wmp-text-muted: #a3acb9;
+  --wmp-metallic-top: #252a33;
+  --wmp-metallic-bot: #252a33;
+}
+
+.stApp {
+  background: #0f1115 !important;
+  color: #eceff4 !important;
+}
+
+section[data-testid="stSidebar"] {
+  background: #1a1d24 !important;
+  border-right: 1px solid #2c313c !important;
+}
+
+.stApp p, .stApp span, .stApp label, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp h5, .stApp h6, .stApp td, .stApp th, .stApp div[data-testid="stMarkdownContainer"] {
+  color: #eceff4 !important;
+}
+
+.stApp [data-testid="stCaptionContainer"], .stApp small {
+  color: #a3acb9 !important;
+}
+
+.wmp-card, div[data-testid="stExpander"], div[data-testid="stVerticalBlockBorderWrapper"] {
+  background: #1a1d24 !important;
+  border-color: #2c313c !important;
+  box-shadow: none !important;
+}
+
+.wmp-header-banner {
+  background: #1a1d24 !important;
+  border: 1px solid #2c313c !important;
+  box-shadow: none !important;
+}
+
+.wmp-header-title, .wmp-badge {
+  color: #5fa8ff !important;
+  text-shadow: none !important;
+}
+
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button, .stLinkButton > a {
+  background: #252a33 !important;
+  color: #eceff4 !important;
+  border: 1px solid #2c313c !important;
+  box-shadow: none !important;
+}
+
+.stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {
+  border-color: #5fa8ff !important;
+  color: #5fa8ff !important;
+}
+
+.stButton > button:focus-visible, .stDownloadButton > button:focus-visible, a:focus-visible,
+input:focus-visible, textarea:focus-visible {
+  outline: 3px solid #5fa8ff !important;
+  outline-offset: 2px !important;
+}
+
+.stTextInput input, .stTextArea textarea, .stNumberInput input, div[data-baseweb="select"] > div {
+  background: #1a1d24 !important;
+  color: #eceff4 !important;
+  border-color: #2c313c !important;
+}
+
+.stTabs [data-baseweb="tab"] {
+  color: #a3acb9 !important;
+}
+
+.stTabs [aria-selected="true"] {
+  color: #5fa8ff !important;
+  border-bottom-color: #5fa8ff !important;
+}
+
+a, a:visited {
+  color: #5fa8ff !important;
+}
+
+.stProgress > div > div > div {
+  background: #5fa8ff !important;
+}
+
+div[data-testid="stMetricValue"] {
+  color: #5fa8ff !important;
+}
+
+.wmp-eq-bar {
+  background: #5fa8ff !important;
+}
+
+.wmp-album-frame {
+  border-color: #2c313c !important;
+  box-shadow: none !important;
+}

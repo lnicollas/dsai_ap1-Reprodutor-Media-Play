@@ -4,12 +4,45 @@ import time
 import threading
 import queue
 from typing import List, Dict, Any, Optional
+from core.navidrome_library import is_navidrome
+from core.playback_queue import EditableQueue, queue_entry
+from core.sources import is_local_track
 
 try:
     import pygame
     PYGAME_AVAILABLE = True
 except ImportError:
     PYGAME_AVAILABLE = False
+
+
+def playable_tracks(tracks, browser=False):
+    """Local files always play; Navidrome references play only in the browser."""
+    return [
+        track for track in tracks
+        if is_local_track(track) or (browser and is_navidrome(track))
+    ]
+
+
+def start_collection(player, tracks, selected_id=None):
+    """Start a playable collection; return (started, skipped entries)."""
+    filtered = playable_tracks(tracks, getattr(player, "browser", False))
+    skipped = len(tracks) - len(filtered)
+    if not filtered:
+        return False, skipped
+    selected = next(
+        (track for track in filtered if track["id"] == selected_id),
+        None,
+    ) if selected_id is not None else filtered[0]
+    if selected is None:
+        return False, skipped
+    index = next(idx for idx, track in enumerate(filtered) if track["id"] == selected["id"])
+    player.set_queue(filtered, start_index=index)
+    return player.play(selected), skipped
+
+
+def start_local_collection(player, tracks, selected_id=None):
+    """Backward-compatible entry point; now browser-aware for Navidrome tracks."""
+    return start_collection(player, tracks, selected_id)
 
 
 class _PygameThread(threading.Thread):
@@ -96,8 +129,12 @@ class _PygameThread(threading.Thread):
             return None
 
 
-class AudioPlayer:
-    def __init__(self):
+class AudioPlayer(EditableQueue):
+    def __init__(self, browser=False):
+        self.browser = browser
+        self.command_version = 0
+        self.last_action = None
+        self.queue_version = 0
         self.queue: List[Dict[str, Any]] = []
         self.original_queue: List[Dict[str, Any]] = []
         self.current_index: int = -1
@@ -113,7 +150,7 @@ class AudioPlayer:
         self._paused_at_pos: float = 0.0
 
         self._thread: Optional[_PygameThread] = (
-            _PygameThread.get_instance() if PYGAME_AVAILABLE else None
+            _PygameThread.get_instance() if PYGAME_AVAILABLE and not browser else None
         )
 
     # ------------------------------------------------------------------
@@ -121,6 +158,8 @@ class AudioPlayer:
     # ------------------------------------------------------------------
 
     def _send(self, action: str, **kwargs) -> Any:
+        self.last_action = action
+        self.command_version += 1
         if self._thread and self._thread.initialized:
             return self._thread.send(action, **kwargs)
         return None
@@ -135,14 +174,21 @@ class AudioPlayer:
     # ------------------------------------------------------------------
 
     def set_queue(self, tracks: List[Dict[str, Any]], start_index: int = 0):
-        self.original_queue = list(tracks)
-        self.queue = list(tracks)
+        selected = tracks[start_index] if 0 <= start_index < len(tracks) else None
+        filtered = playable_tracks(tracks, self.browser)
+        self.queue = [queue_entry(track) for track in filtered]
+        self.original_queue = list(self.queue)
+        self.queue_version += 1
+        if not filtered:
+            self.current_index = -1
+            return
         if self.shuffle_mode:
             random.shuffle(self.queue)
             self.current_index = 0
         else:
-            self.current_index = (
-                start_index if 0 <= start_index < len(tracks) else 0
+            self.current_index = next(
+                (index for index, item in enumerate(filtered)
+                 if selected and item["id"] == selected["id"]), 0
             )
 
     # ------------------------------------------------------------------
@@ -152,24 +198,43 @@ class AudioPlayer:
     def play(self, track: Optional[Dict[str, Any]] = None, start_pos: float = 0.0) -> bool:
         from core.library import resolve_filepath
 
+        if track is not None and not playable_tracks([track], self.browser):
+            return False
+        remote_track = bool(track and self.browser and is_navidrome(track))
         if track:
-            filepath = resolve_filepath(track.get("filepath", ""))
-            track["filepath"] = filepath
+            filepath = resolve_filepath(track.get("filepath", "")) if not remote_track else ""
+            if not remote_track:
+                track["filepath"] = filepath
             found = False
             for idx, item in enumerate(self.queue):
-                item_path = resolve_filepath(item.get("filepath", ""))
-                item["filepath"] = item_path
-                if item_path == filepath:
+                if track.get("_queue_id") and item.get("_queue_id"):
+                    same = item.get("_queue_id") == track.get("_queue_id")
+                elif remote_track or (self.browser and is_navidrome(item)):
+                    same = item.get("id") == track.get("id")
+                else:
+                    item_path = resolve_filepath(item.get("filepath", ""))
+                    item["filepath"] = item_path
+                    same = item_path == filepath
+                if same:
                     self.current_index = idx
                     found = True
                     break
             if not found:
-                self.queue.insert(0, track)
+                self.queue.insert(0, queue_entry(track))
+                self._queue_changed()
                 self.current_index = 0
 
         target = self.get_current_track()
-        if not target:
+        if not target or not playable_tracks([target], self.browser):
             return False
+        target_remote = self.browser and is_navidrome(target)
+        if target_remote:
+            self.is_playing = True
+            self.is_paused = False
+            self._play_start_time = time.time()
+            self._play_start_pos = start_pos
+            self._paused_at_pos = start_pos
+            return True
 
         resolved_path = resolve_filepath(target.get("filepath", ""))
         if not os.path.exists(resolved_path):
@@ -229,6 +294,8 @@ class AudioPlayer:
 
     def check_auto_next(self) -> bool:
         """Verifica se a musica atual terminou e avanca para a proxima se necessario."""
+        if self.browser:
+            return False
         if self.is_playing and not self.is_paused:
             track = self.get_current_track()
             if track:
@@ -244,6 +311,8 @@ class AudioPlayer:
         if not self.is_playing:
             return 0.0
         if self.is_paused:
+            return self._paused_at_pos
+        if self.browser:
             return self._paused_at_pos
         elapsed = time.time() - self._play_start_time
         return self._play_start_pos + elapsed

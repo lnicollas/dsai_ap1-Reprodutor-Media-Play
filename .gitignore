@@ -1,0 +1,20 @@
+
+# Python local test artifacts
+.venv/
+__pycache__/
+*.py[cod]
+
+.test-tools/
+storage/private/
+.streamlit/secrets.toml
+artifacts/
+
+# Relatórios de qualidade
+.coverage
+coverage.xml
+report/
+.claude/settings.local.json
+
+# Estado de execucao por conta (transferencias e decisoes de match)
+storage/transfers/
+storage/matching.json

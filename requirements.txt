@@ -1,4 +1,7 @@
-streamlit>=1.30.0
+streamlit>=1.50.0,<2
 pygame>=2.1.0
 mutagen>=1.47.0
 Pillow>=10.0.0
+cryptography>=42.0
+
+tzdata>=2024.1

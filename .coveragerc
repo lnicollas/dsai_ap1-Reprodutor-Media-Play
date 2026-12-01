@@ -1,0 +1,7 @@
+[run]
+source =
+    app
+    core
+    ui
+    api
+    scripts

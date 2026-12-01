@@ -1,0 +1,7 @@
+{
+  "threshold": 5,
+  "reporters": ["console"],
+  "format": ["python", "javascript", "css", "markup"],
+  "path": ["app.py", "core", "ui", "api", "scripts", "tests", "assets"],
+  "ignore": ["**/__pycache__/**", "**/.venv/**", "**/node_modules/**"]
+}
